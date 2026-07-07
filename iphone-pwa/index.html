@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>QuickDrop</title>
+<style>
+  :root { color-scheme: dark; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #0b0b0f;
+    color: #f2f2f2;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+    padding: 24px;
+    box-sizing: border-box;
+  }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  p.sub { color: #9a9a9a; margin-top: 0; margin-bottom: 32px; text-align: center; }
+  label.picker {
+    width: 100%;
+    max-width: 320px;
+    padding: 18px;
+    text-align: center;
+    background: #1c1c22;
+    border: 1px solid #2c2c34;
+    border-radius: 14px;
+    font-size: 17px;
+    font-weight: 600;
+  }
+  input[type=file] { display: none; }
+  .status { margin-top: 24px; font-size: 15px; color: #9a9a9a; min-height: 20px; }
+  .bar-wrap { width: 100%; max-width: 320px; height: 8px; background: #1c1c22; border-radius: 4px; margin-top: 16px; overflow: hidden; display: none; }
+  .bar { height: 100%; width: 0%; background: #4f8cff; transition: width 0.15s; }
+</style>
+</head>
+<body>
+  <h1>QuickDrop</h1>
+  <p class="sub">Send a file to your Windows PC</p>
+
+  <label class="picker" id="pickerLabel">
+    Choose File
+    <input type="file" id="fileInput" />
+  </label>
+
+  <div class="bar-wrap" id="barWrap"><div class="bar" id="bar"></div></div>
+  <div class="status" id="status"></div>
+
+<script>
+  const input = document.getElementById('fileInput');
+  const statusEl = document.getElementById('status');
+  const barWrap = document.getElementById('barWrap');
+  const bar = document.getElementById('bar');
+  const params = new URLSearchParams(window.location.search);
+  const token = params.get('t') || '';
+
+  input.addEventListener('change', () => {
+    const file = input.files[0];
+    if (!file) return;
+
+    const form = new FormData();
+    form.append('file', file, file.name);
+
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `/upload?t=${encodeURIComponent(token)}`, true);
+
+    barWrap.style.display = 'block';
+    statusEl.textContent = `Sending ${file.name}…`;
+
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) {
+        const pct = Math.round((e.loaded / e.total) * 100);
+        bar.style.width = pct + '%';
+      }
+    };
+
+    xhr.onload = () => {
+      if (xhr.status === 200) {
+        statusEl.textContent = `✅ Sent ${file.name}`;
+        bar.style.width = '100%';
+      } else {
+        statusEl.textContent = `Failed to send. Try again.`;
+      }
+    };
+
+    xhr.onerror = () => {
+      statusEl.textContent = `Connection error. Make sure you're on the same WiFi.`;
+    };
+
+    xhr.send(form);
+  });
+</script>
+</body>
+</html>
